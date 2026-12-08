@@ -32,17 +32,17 @@ int LED_PIN = 13; // change it via CLI using this example :D
                   // *******************************************************
 
 const char logo[] =
-"▓█████ ▒██   ██▒ ▄▄▄       ███▄ ▄███▓ ██▓███   ██▓    ▓█████ \r\n"
-"▓█   ▀ ▒▒ █ █ ▒░▒████▄    ▓██▒▀█▀ ██▒▓██░  ██▒▓██▒    ▓█   ▀ \r\n"
-"▒███   ░░  █   ░▒██  ▀█▄  ▓██    ▓██░▓██░ ██▓▒▒██░    ▒███   \r\n"
-"▒▓█  ▄  ░ █ █ ▒ ░██▄▄▄▄██ ▒██    ▒██ ▒██▄█▓▒ ▒▒██░    ▒▓█  ▄ \r\n"
-"░▒████▒▒██▒ ▒██▒ ▓█   ▓██▒▒██▒   ░██▒▒██▒ ░  ░░██████▒░▒████▒\r\n"
-"░░ ▒░ ░▒▒ ░ ░▓ ░ ▒▒   ▓▒█░░ ▒░   ░  ░▒▓▒░ ░  ░░ ▒░▓  ░░░ ▒░ ░\r\n"
-" ░ ░  ░░░   ░▒ ░  ▒   ▒▒ ░░  ░      ░░▒ ░     ░ ░ ▒  ░ ░ ░  ░\r\n"
-"   ░    ░    ░    ░   ▒   ░      ░   ░░         ░ ░      ░   \r\n"
-"   ░  ░ ░    ░        ░  ░       ░                ░  ░   ░  ░\r\n"
-"                                                             \r\n"
-"\r\n"
+"▓█████ ▒██   ██▒ ▄▄▄       ███▄ ▄███▓ ██▓███   ██▓    ▓█████ \n"
+"▓█   ▀ ▒▒ █ █ ▒░▒████▄    ▓██▒▀█▀ ██▒▓██░  ██▒▓██▒    ▓█   ▀ \n"
+"▒███   ░░  █   ░▒██  ▀█▄  ▓██    ▓██░▓██░ ██▓▒▒██░    ▒███   \n"
+"▒▓█  ▄  ░ █ █ ▒ ░██▄▄▄▄██ ▒██    ▒██ ▒██▄█▓▒ ▒▒██░    ▒▓█  ▄ \n"
+"░▒████▒▒██▒ ▒██▒ ▓█   ▓██▒▒██▒   ░██▒▒██▒ ░  ░░██████▒░▒████▒\n"
+"░░ ▒░ ░▒▒ ░ ░▓ ░ ▒▒   ▓▒█░░ ▒░   ░  ░▒▓▒░ ░  ░░ ▒░▓  ░░░ ▒░ ░\n"
+" ░ ░  ░░░   ░▒ ░  ▒   ▒▒ ░░  ░      ░░▒ ░     ░ ░ ▒  ░ ░ ░  ░\n"
+"   ░    ░    ░    ░   ▒   ░      ░   ░░         ░ ░      ░   \n"
+"   ░  ░ ░    ░        ░  ░       ░                ░  ░   ░  ░\n"
+"                                                             \n"
+"\n"
 "";
 
 /*********************************************************************
@@ -134,7 +134,7 @@ void setup() {
   Serial.begin(115200);                             
   Serial.flush();                                   // Only for showing the message on serial
   Serial.setDebugOutput(true);                      // Optional, debug output redirect to serial
-  delay(5000);                                      // Only for this demo. (wait for serial monitor)
+  delay(100);                                      // Only for this demo. (wait for serial monitor)
   wcli.setCallback(new mESP32WifiCLICallbacks());   // Optional, set the callback
   wcli.setSilentMode(true);                         // less debug output
   // wcli.clearSettings();                          // Clear all networks and settings
