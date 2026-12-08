@@ -1,8 +1,10 @@
 #include <ESP32WifiCLI.hpp>
+#include "crlf_stream.h"
 #include "storage_utils.h"
 #include "telnet_cli.h"
 
-ShellminatorCommanderInterface shell_( &Serial );
+WCLICRLFStream serialCliStream( &Serial );
+ShellminatorCommanderInterface shell_( &serialCliStream );
 
 ESP32WifiCLI::cmd_callback_t ESP32WifiCLI::userCallbacks_[WCLI_MAX_CMDS] = {nullptr};
 ESP32WifiCLI::cmd_callback_t ESP32WifiCLI::internalCallbacks_[WCLI_MAX_ICMDS] = {nullptr};

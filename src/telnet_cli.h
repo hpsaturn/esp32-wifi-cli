@@ -1,9 +1,11 @@
 #ifndef DISABLE_CLI_TELNET
 #include <ESP32WifiCLI.hpp>
+#include "crlf_stream.h"
 #include "telnet_stream.h"
 
 WCLITelnetStream wcliTelnetStream( WCLI_SERVER_PORT );
-ShellminatorCommanderInterface shellTelnet_( &wcliTelnetStream );
+WCLICRLFStream telnetCliStream( &wcliTelnetStream );
+ShellminatorCommanderInterface shellTelnet_( &telnetCliStream );
 TaskHandle_t telnet_handle = NULL;
 
 bool isServerEnable = false;
@@ -15,6 +17,7 @@ void telnetClientTask(void *parameter) {
     if (wcliTelnetStream.poll()) session = false;
     if (!session && wcliTelnetStream.isConnected()) {
       if (!wcli.silent) Serial.println("Telnet client connected.");
+      telnetCliStream.resetLineState();
       shellTelnet_.clear();
       shellTelnet_.begin(prompt_name);
       shellTelnet_.update();
