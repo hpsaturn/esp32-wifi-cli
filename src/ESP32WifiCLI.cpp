@@ -2,7 +2,48 @@
 #include "storage_utils.h"
 #include "telnet_cli.h"
 
-Shellminator shell_( &Serial );
+ShellminatorCommanderInterface shell_( &Serial );
+
+ESP32WifiCLI::cmd_callback_t ESP32WifiCLI::userCallbacks_[WCLI_MAX_CMDS] = {nullptr};
+ESP32WifiCLI::cmd_callback_t ESP32WifiCLI::internalCallbacks_[WCLI_MAX_ICMDS] = {nullptr};
+ESP32WifiCLI::cmd_handler_t ESP32WifiCLI::userHandlers_[WCLI_MAX_CMDS] = {nullptr};
+ESP32WifiCLI::cmd_handler_t ESP32WifiCLI::internalHandlers_[WCLI_MAX_ICMDS] = {nullptr};
+
+/*
+ * Builds the per-slot trampoline tables at compile time. Commander v3 invokes
+ * bool(char*, CommandCaller*) but this library keeps exposing the classic
+ * void(char*, Stream*) callbacks to its users.
+ */
+template <int IDX>
+struct WCLIUserHandlerFiller {
+  static void fill(ESP32WifiCLI::cmd_handler_t *table) {
+    table[IDX] = &ESP32WifiCLI::userTrampoline<IDX>;
+    WCLIUserHandlerFiller<IDX - 1>::fill(table);
+  }
+};
+
+template <>
+struct WCLIUserHandlerFiller<-1> {
+  static void fill(ESP32WifiCLI::cmd_handler_t *) {}
+};
+
+template <int IDX>
+struct WCLIInternalHandlerFiller {
+  static void fill(ESP32WifiCLI::cmd_handler_t *table) {
+    table[IDX] = &ESP32WifiCLI::internalTrampoline<IDX>;
+    WCLIInternalHandlerFiller<IDX - 1>::fill(table);
+  }
+};
+
+template <>
+struct WCLIInternalHandlerFiller<-1> {
+  static void fill(ESP32WifiCLI::cmd_handler_t *) {}
+};
+
+void ESP32WifiCLI::initHandlerTables() {
+  WCLIUserHandlerFiller<WCLI_MAX_CMDS - 1>::fill(userHandlers_);
+  WCLIInternalHandlerFiller<WCLI_MAX_ICMDS - 1>::fill(internalHandlers_);
+}
 
 String temp_ssid = "";
 String temp_pasw = "";
@@ -11,7 +52,7 @@ ESP32WifiCLI::ESP32WifiCLI() {
   this->shell = &shell_;
   shell->attachLogo(logo_wcli);
 #ifndef DISABLE_CLI_TELNET
-  this->client = &client_;
+  this->client = wcliTelnetStream.getClient();
 #endif
 }
 
@@ -468,23 +509,25 @@ int ESP32WifiCLI::parseEnableDisable(String args) { return ParseEnableDisable(ar
 
 void ESP32WifiCLI::add(const char* command, void (*callback)(char *args, Stream *response), const char* description) {
   if (this->size_ >= WCLI_MAX_CMDS) return;
-  API_tree[this->size_] = Commander::API_t{0,
+  initHandlerTables();
+  userCallbacks_[this->size_] = callback;
+  API_tree[this->size_] = Commander::systemCommand_t{0,
                                    NULL,
                                    NULL,
                                    command,
-                                   description,
-                                   callback};
+                                   {description, userHandlers_[this->size_], NULL}};
   this->size_++;
 }
 
 void ESP32WifiCLI::addNetworkCommand(const char* command, void (*callback)(char *args, Stream *response), const char* description) {
   if (this->isize_ >= WCLI_MAX_ICMDS) return;
-  API_internal_tree[this->isize_] = Commander::API_t{0,
+  initHandlerTables();
+  internalCallbacks_[this->isize_] = callback;
+  API_internal_tree[this->isize_] = Commander::systemCommand_t{0,
                                    NULL,
                                    NULL,
                                    command,
-                                   description,
-                                   callback};
+                                   {description, internalHandlers_[this->isize_], NULL}};
   this->isize_++;
 }
 
@@ -517,13 +560,10 @@ void ESP32WifiCLI::begin(String prompt_name, String app) {
 
   // main command for the base commander:
   wcli.add("nmcli", &_nmcli, "\t\tnetwork manager CLI. Type nmcli help for more info");
-  // fill unsed slots. Please increase it if we have more commands
-  for (int i = this->size_; i < WCLI_MAX_CMDS; i++) {
-    API_tree[i] = Commander::API_t{0, NULL, NULL, "", "", NULL};
-  }
 
   if(!silent) commander.attachDebugChannel( &Serial );
-  commander.attachTreeFunction(API_tree,sizeof(API_tree)/sizeof(API_tree[0]));
+  // Commander v3 rejects duplicated names, so attach only the used slots.
+  commander.attachTreeFunction(API_tree, this->size_);
   commander.init();
   
   wcli.addNetworkCommand("connect", &_nmcli_connect, "\tadd new WiFi: \033[0;33mconnect your_ssid password \"your_passw\"\033[0m");
@@ -544,7 +584,7 @@ void ESP32WifiCLI::begin(String prompt_name, String app) {
   #endif
 
   if(!silent) internal.attachDebugChannel( &Serial );
-  internal.attachTree(API_internal_tree);
+  internal.attachTreeFunction(API_internal_tree, this->isize_);
   internal.init();
 
   shell->attachCommander( &commander );

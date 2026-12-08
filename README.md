@@ -98,6 +98,8 @@ build_flags =
 
 Be careful with the last flag `WCLI_MAX_CMDS` when you are adding more custom commands to your CLI, it should be n+1. Also you can check the [plaformio.ini](platformio.ini) file in this repo to see the configuration for the main example.
 
+The library builds against the upstream [Shellminator](https://github.com/dani007200964/Shellminator) v3 and [Commander-API](https://github.com/dani007200964/Commander-API) v3 releases. Shellminator v3 compiles its BLE module on every ESP32 target, so the [scripts/skip_shellminator_ble.py](scripts/skip_shellminator_ble.py) build script drops that module on the toolchains without Bluetooth support (ESP32-S2 and ESP32-C6 in this repo). The WiFi CLI does not use it.
+
 ## PlatformIO install
 
 You able to install this library with pio pkg command:
@@ -110,8 +112,8 @@ Or add it in your ini file. Also you can compile here the examples with a simple
 
 Because Arduino IDE is very bad to resolve dependencies, you need first download and install the next libraries dependencies:
 
-- [Shellminator](https://github.com/hpsaturn/Shellminator.git)
-- [Commander-API](https://github.com/hpsaturn/Commander-API.git)
+- [Shellminator](https://github.com/dani007200964/Shellminator)
+- [Commander-API](https://github.com/dani007200964/Commander-API)
 
 After that install ESP32 Wifi CLI library from this repo. Download it on [releases](https://github.com/hpsaturn/esp32-wifi-cli/releases).
 
