@@ -33,6 +33,7 @@
         ".travis.yml",
         ".gitignore",
         "deploy.sh",
+        "scripts",
         "releases",
         "docs",
         "images",
@@ -50,7 +51,7 @@
   "license": "GPL-3.0-only",
   "dependencies":
   [
-    {"name":"Shellminator","version": "https://github.com/hpsaturn/Shellminator.git"},
-    {"name":"Commander-API","version": "https://github.com/hpsaturn/Commander-API.git#strcmp-fix"} 
+    {"owner":"dani007200964","name":"Shellminator","version": "^3.0.1"},
+    {"owner":"dani007200964","name":"Commander-API","version": "^3.0.0"}
   ]
 }

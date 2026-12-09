@@ -1,29 +1,30 @@
 #ifndef DISABLE_CLI_TELNET
 #include <ESP32WifiCLI.hpp>
+#include "crlf_stream.h"
+#include "telnet_stream.h"
 
-WiFiClient client_;
-WiFiServer server( WCLI_SERVER_PORT );
-Shellminator shellTelnet_( &server );
+WCLITelnetStream wcliTelnetStream( WCLI_SERVER_PORT );
+WCLICRLFStream telnetCliStream( &wcliTelnetStream );
+ShellminatorCommanderInterface shellTelnet_( &telnetCliStream );
 TaskHandle_t telnet_handle = NULL;
 
 bool isServerEnable = false;
 
-void initClientSession(const char * prompt, bool &init) {
-  if (init) return;
-  if (!wcli.silent) Serial.println("Telnet server ready.");
-  shellTelnet_.clear();
-  shellTelnet_.begin(prompt);
-  shellTelnet_.update();
-  init = true;
-}
-
 void telnetClientTask(void *parameter) {
   char *prompt_name = (char *)parameter;
-  bool init_session;
+  bool session = false;
   for (;;) {
-    initClientSession(prompt_name, init_session);
+    if (wcliTelnetStream.poll()) session = false;
+    if (!session && wcliTelnetStream.isConnected()) {
+      if (!wcli.silent) Serial.println("Telnet client connected.");
+      telnetCliStream.resetLineState();
+      shellTelnet_.clear();
+      shellTelnet_.begin(prompt_name);
+      shellTelnet_.update();
+      session = true;
+    }
     shellTelnet_.update();
-    vTaskDelay(30 / portTICK_PERIOD_MS); 
+    vTaskDelay(30 / portTICK_PERIOD_MS);
   }
 }
 
@@ -33,18 +34,19 @@ bool startTelnet() {
   wcli.shellTelnet = &shellTelnet_;
   wcli.shellTelnet->attachCommander(&wcli.commander);
   wcli.shellTelnet->attachLogo(logo_wcli);
-  wcli.shellTelnet->beginServer();
-  server.begin();
+  wcliTelnetStream.begin();
   xTaskCreate(telnetClientTask, "Telnet Task", 10000, (void *)wcli.prompt.c_str(), 5, &telnet_handle);
   return true;
 }
 
 void stopTelnet() {
   if (telnet_handle == NULL) return;
-  vTaskDelete(telnet_handle);
-  wcli.client->stop();
-  wcli.shellTelnet->stopServer();
+  bool self = telnet_handle == xTaskGetCurrentTaskHandle();
+  if (!self) vTaskDelete(telnet_handle);
   telnet_handle = NULL;
+  wcliTelnetStream.stop();
+  isServerEnable = false;
+  if (self) vTaskDelete(NULL);
 }
 
 String telnetStatus(){
