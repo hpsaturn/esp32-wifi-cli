@@ -6,9 +6,8 @@
 #include <WiFiMulti.h>
 
 #include <Shellminator.hpp>
-#include <Shellminator-IO.hpp>
+#include <Shellminator-Commander-Interface.hpp>
 #include <Commander-API.hpp>
-#include <Commander-IO.hpp>
 #include <mutex>
 
 #include "parser_utils.h"
@@ -40,12 +39,15 @@ class ESP32WifiCLICallbacks;
 class ESP32WifiCLI {
  public:
   Preferences wcfg;
-  Commander::API_t API_tree[WCLI_MAX_CMDS];
+  typedef void (*cmd_callback_t)(char *args, Stream *response);
+  typedef bool (*cmd_handler_t)(char *args, CommandCaller *caller);
+
+  Commander::systemCommand_t API_tree[WCLI_MAX_CMDS];
   Commander commander;
-  Commander::API_t API_internal_tree[ WCLI_MAX_ICMDS ];
+  Commander::systemCommand_t API_internal_tree[ WCLI_MAX_ICMDS ];
   Commander internal;
-  Shellminator* shell;
-  Shellminator* shellTelnet;
+  ShellminatorCommanderInterface* shell;
+  ShellminatorCommanderInterface* shellTelnet;
   String prompt;
   WiFiClient* client;
   WiFiMulti wifiMulti;
@@ -109,6 +111,33 @@ class ESP32WifiCLI {
   int parseEnableDisable(String args);
 
   void setCallback(ESP32WifiCLICallbacks* pcb);
+
+  /*
+   * Commander v3 changed the command callback prototype from
+   * void(char*, Stream*) to bool(char*, CommandCaller*). These tables and
+   * trampolines keep the classic (char*, Stream*) callbacks used by this
+   * library and its users, while feeding the new Commander database.
+   */
+  static cmd_callback_t userCallbacks_[WCLI_MAX_CMDS];
+  static cmd_callback_t internalCallbacks_[WCLI_MAX_ICMDS];
+  static cmd_handler_t userHandlers_[WCLI_MAX_CMDS];
+  static cmd_handler_t internalHandlers_[WCLI_MAX_ICMDS];
+
+  static void initHandlerTables();
+
+  template <int IDX>
+  static bool userTrampoline(char *args, CommandCaller *caller) {
+    if (userCallbacks_[IDX] == nullptr) return true;
+    userCallbacks_[IDX](args, caller);
+    return true;
+  }
+
+  template <int IDX>
+  static bool internalTrampoline(char *args, CommandCaller *caller) {
+    if (internalCallbacks_[IDX] == nullptr) return true;
+    internalCallbacks_[IDX](args, caller);
+    return true;
+  }
 
  private:
   String app_name = "wifi_cli_prefs";
